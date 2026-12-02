@@ -5,7 +5,10 @@ import android.app.AlertDialog
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.KeyEvent
+import android.view.ViewTreeObserver
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.Button
 import android.widget.EditText
@@ -34,11 +37,30 @@ internal object IgebaAccountDialog {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad / 2, pad, pad / 2)
         }
+        fun showKeyboard(editor: EditText) {
+            editor.post {
+                if (!editor.hasFocus() || !editor.hasWindowFocus()) return@post
+                val inputMethod = activity.getSystemService(InputMethodManager::class.java)
+                inputMethod?.showSoftInput(editor, 0)
+            }
+        }
+
         fun input(label: String, type: Int) = EditText(activity).apply {
             hint = label
             inputType = type
             isSingleLine = true
             isSaveEnabled = false
+            setOnKeyListener { _, keyCode, event ->
+                val confirm = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                    keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                if (!confirm) {
+                    return@setOnKeyListener false
+                }
+                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                    showKeyboard(this)
+                }
+                true
+            }
             body.addView(this)
         }
         val account = input(if (registration) "中国大陆手机号" else "手机号、邮箱或用户名",
@@ -55,16 +77,39 @@ internal object IgebaAccountDialog {
             body.addView(this)
         }
         val send = if (registration) Button(activity).apply { text = "获取验证码"; body.addView(this) } else null
+        val submit = Button(activity).apply {
+            text = if (registration) "注册" else "登录"
+            body.addView(this)
+        }
+        val switch = Button(activity).apply {
+            text = if (registration) "返回登录" else "注册账号"
+            body.addView(this)
+        }
+        val cancel = Button(activity).apply {
+            text = "取消"
+            body.addView(this)
+        }
         val dialog = AlertDialog.Builder(activity)
             .setTitle(if (registration) "注册 i歌霸账号" else "登录 i歌霸")
             .setView(ScrollView(activity).apply { addView(body) })
-            .setPositiveButton(if (registration) "注册" else "登录", null)
-            .setNeutralButton(if (registration) "返回登录" else "注册账号", null)
-            .setNegativeButton("取消", null).create()
+            .create()
         dialog.setOnShowListener {
             dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            val submit = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            val switch = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+            account.requestFocus()
+            if (account.hasWindowFocus()) {
+                showKeyboard(account)
+            } else {
+                account.viewTreeObserver.addOnWindowFocusChangeListener(
+                    object : ViewTreeObserver.OnWindowFocusChangeListener {
+                        override fun onWindowFocusChanged(hasFocus: Boolean) {
+                            if (!hasFocus) return
+                            account.viewTreeObserver.removeOnWindowFocusChangeListener(this)
+                            showKeyboard(account)
+                        }
+                    }
+                )
+            }
+            cancel.setOnClickListener { dialog.dismiss() }
             var busy = false
             var registrationCompleted = false
             val main = Handler(Looper.getMainLooper())
@@ -72,7 +117,7 @@ internal object IgebaAccountDialog {
                 if (busy) return
                 busy = true
                 dialog.setCancelable(false)
-                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = false
+                cancel.isEnabled = false
                 submit.isEnabled = false
                 switch.isEnabled = false
                 send?.isEnabled = false
@@ -83,7 +128,7 @@ internal object IgebaAccountDialog {
                         if (activity.isFinishing || activity.isDestroyed || !dialog.isShowing) return@post
                         busy = false
                         dialog.setCancelable(true)
-                        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = true
+                        cancel.isEnabled = true
                         submit.isEnabled = true
                         switch.isEnabled = true
                         send?.isEnabled = true
