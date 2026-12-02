@@ -2220,7 +2220,7 @@ index c3e33b3..c09a529 100644
 -    }.getOrNull()
  }
 diff --git a/app/src/main/java/com/local/ktv/MainActivity.kt b/app/src/main/java/com/local/ktv/MainActivity.kt
-index 17d5f66..d1bd985 100644
+index 17d5f66..9982488 100644
 --- a/app/src/main/java/com/local/ktv/MainActivity.kt
 +++ b/app/src/main/java/com/local/ktv/MainActivity.kt
 @@ -2,6 +2,7 @@ package com.local.ktv
@@ -4500,7 +4500,7 @@ index 17d5f66..d1bd985 100644
                  }
              }
              val filtered = localSongs.values.filter {
-@@ -8192,18 +7969,11 @@ class MainActivity : AppCompatActivity() {
+@@ -8192,18 +7969,14 @@ class MainActivity : AppCompatActivity() {
          browseParam = ""
          browsePage = 0
          visibleSongs.clear()
@@ -4509,9 +4509,11 @@ index 17d5f66..d1bd985 100644
 -            busy(true, "曲库加载中...")
 -            return
 -        }
--        val requestVersion = ++browseRequestVersion
--        // 从数据库查询收藏歌曲
 +        // 纯本地版：收藏只从本地状态（favoriteIds）查三路已扫描文件。
++        // 上游 2.1.17 漏了这行：main.post 里用了 requestVersion 做过期判断，
++        // 但本函数没有声明它，导致编译失败（Unresolved reference）。
+         val requestVersion = ++browseRequestVersion
+-        // 从数据库查询收藏歌曲
          io.execute(Runnable {
              val result: MutableList<Song> = ArrayList<Song>()
              for (songId in store.favoriteIds) {
@@ -4521,7 +4523,7 @@ index 17d5f66..d1bd985 100644
                  if (song != null) result.add(song)
              }
              main.post(Runnable {
-@@ -8234,16 +8004,13 @@ class MainActivity : AppCompatActivity() {
+@@ -8234,16 +8007,13 @@ class MainActivity : AppCompatActivity() {
          browsePagination?.visibility = View.GONE
  
          val entries = listOf(
@@ -4540,7 +4542,7 @@ index 17d5f66..d1bd985 100644
                  "检查更新",
              ) { checkAppUpdate(true) },
              SettingsEntry(R.drawable.ott_ic_about_us, "关于", actionText = "查看") { showAboutDialog() },
-@@ -8280,43 +8047,56 @@ class MainActivity : AppCompatActivity() {
+@@ -8280,43 +8050,56 @@ class MainActivity : AppCompatActivity() {
                  },
              )
              1 -> listOf(
@@ -4629,7 +4631,7 @@ index 17d5f66..d1bd985 100644
                  SettingsEntry(R.drawable.ott_ic_tv_display_mode, "自动全屏", "设置多久未操作后自动进入全屏", "设置间隔") { showAutoFullscreenDialog() },
                  SettingsEntry(R.drawable.ott_ic_play, "解码器",
                      com.local.ktv.player.PlaybackDecoderSettings.load(this).title, "选择") { showDecoderDialog() },
-@@ -8326,6 +8106,7 @@ class MainActivity : AppCompatActivity() {
+@@ -8326,6 +8109,7 @@ class MainActivity : AppCompatActivity() {
                  },
                  SettingsEntry(R.drawable.ott_ic_play, "音画同步") { showAudioSyncDialog() },
                  SettingsEntry(R.drawable.ott_ic_marquee_setting, "歌曲片头字幕", action = { songTitleSubtitleEnabled = !songTitleSubtitleEnabled; saveState() }, checked = songTitleSubtitleEnabled),
@@ -4637,7 +4639,7 @@ index 17d5f66..d1bd985 100644
              )
              3 -> listOf(
                  SettingsEntry(R.drawable.ott_ic_sound, "声音设置") { showSoundSettingsDialog() },
-@@ -8350,50 +8131,73 @@ class MainActivity : AppCompatActivity() {
+@@ -8350,50 +8134,73 @@ class MainActivity : AppCompatActivity() {
  
      private fun networkStatusText(): String = if (isNetworkConnected()) "已连接" else "未连接"
  
@@ -4747,7 +4749,7 @@ index 17d5f66..d1bd985 100644
                          }
                      }
                  }.onFailure {
-@@ -8404,48 +8208,6 @@ class MainActivity : AppCompatActivity() {
+@@ -8404,48 +8211,6 @@ class MainActivity : AppCompatActivity() {
          }
      }
  
@@ -4796,7 +4798,7 @@ index 17d5f66..d1bd985 100644
      private fun storageStatusText(): String = runCatching {
          val destination = SongStorage.choice()
          val space = SongStorage.capacity(destination)
-@@ -8454,47 +8216,73 @@ class MainActivity : AppCompatActivity() {
+@@ -8454,47 +8219,73 @@ class MainActivity : AppCompatActivity() {
      }.getOrElse { it.message ?: "保存位置不可用" }
  
      private fun downloadedSongDirectory(): File =
@@ -4906,7 +4908,7 @@ index 17d5f66..d1bd985 100644
          }
          return result
      }
-@@ -8506,7 +8294,6 @@ class MainActivity : AppCompatActivity() {
+@@ -8506,7 +8297,6 @@ class MainActivity : AppCompatActivity() {
                  runCatching { file.delete() }
              }
          }
@@ -4914,7 +4916,7 @@ index 17d5f66..d1bd985 100644
          runCatching { stateDatabase.clearDownloads() }
      }
  
-@@ -8515,67 +8302,28 @@ class MainActivity : AppCompatActivity() {
+@@ -8515,67 +8305,28 @@ class MainActivity : AppCompatActivity() {
      }.getOrDefault(true)
  
      private fun enforceStorageReserve(showResult: Boolean = false) {
@@ -4988,7 +4990,7 @@ index 17d5f66..d1bd985 100644
          if (databaseBootstrapRunning) return
          databaseBootstrapRunning = true
          playbackGeneration++
-@@ -8589,25 +8337,10 @@ class MainActivity : AppCompatActivity() {
+@@ -8589,25 +8340,10 @@ class MainActivity : AppCompatActivity() {
          currentSong = null
          pendingQueueSongIds.clear()
          pendingQueueCacheNames.clear()
@@ -5016,7 +5018,7 @@ index 17d5f66..d1bd985 100644
              }
              main.post {
                  databaseBootstrapRunning = false
-@@ -8615,22 +8348,18 @@ class MainActivity : AppCompatActivity() {
+@@ -8615,22 +8351,18 @@ class MainActivity : AppCompatActivity() {
                  result.onSuccess {
                      orderQueue?.clear()
                      sangHistory.clear()
@@ -5042,7 +5044,7 @@ index 17d5f66..d1bd985 100644
                  }
              }
          }
-@@ -8897,28 +8626,6 @@ class MainActivity : AppCompatActivity() {
+@@ -8897,28 +8629,6 @@ class MainActivity : AppCompatActivity() {
              }.create().showForTv()
      }
  
@@ -5071,7 +5073,7 @@ index 17d5f66..d1bd985 100644
      private fun showAudioSyncDialog() {
          var pendingDelay = audioDelayMs
          val seek = SeekBar(this).apply { max = 40; progress = (pendingDelay / 50 + 20).coerceIn(0, 40) }
-@@ -9109,7 +8816,7 @@ class MainActivity : AppCompatActivity() {
+@@ -9109,7 +8819,7 @@ class MainActivity : AppCompatActivity() {
              .setTitle("关于麦动")
              .setMessage(
                  "power by 抖音@杨家三郎\n" +
@@ -5080,7 +5082,7 @@ index 17d5f66..d1bd985 100644
                      "版本：" + BuildConfig.VERSION_NAME
              )
              .setPositiveButton("确定", null).create().showForTv(DialogInterface.BUTTON_POSITIVE)
-@@ -9271,11 +8978,7 @@ class MainActivity : AppCompatActivity() {
+@@ -9271,11 +8981,7 @@ class MainActivity : AppCompatActivity() {
       * 加载浏览分页数据
       */
      private fun loadBrowsePage() {
@@ -5093,7 +5095,7 @@ index 17d5f66..d1bd985 100644
          catalogRefreshPending = false
          busy(false, "")
          val requestVersion = ++browseRequestVersion
-@@ -9287,7 +8990,7 @@ class MainActivity : AppCompatActivity() {
+@@ -9287,7 +8993,7 @@ class MainActivity : AppCompatActivity() {
          val pageSize = when (requestedMode) {
              "rank" -> 6
              "singer_list" -> 8
@@ -5102,7 +5104,7 @@ index 17d5f66..d1bd985 100644
          }
          val key = BrowseCacheKey(
              requestedMode,
-@@ -9312,6 +9015,10 @@ class MainActivity : AppCompatActivity() {
+@@ -9312,6 +9018,10 @@ class MainActivity : AppCompatActivity() {
          listOf(key.mode, key.param, key.language, key.searchQuery).joinToString("\u0001")
  
      private fun requestBrowsePage(key: BrowseCacheKey, requestVersion: Int, display: Boolean) {
@@ -5113,7 +5115,7 @@ index 17d5f66..d1bd985 100644
          if (display) synchronized(browseDisplayRequests) { browseDisplayRequests[key] = requestVersion }
          synchronized(browseRequestsInFlight) {
              if (!browseRequestsInFlight.add(key)) return
-@@ -9334,94 +9041,58 @@ class MainActivity : AppCompatActivity() {
+@@ -9334,94 +9044,58 @@ class MainActivity : AppCompatActivity() {
                  val result = library.search(key.param, key.page * key.pageSize, key.pageSize, key.language)
                  return BrowsePageResult(result.songs, result.total)
              }
@@ -5257,7 +5259,7 @@ index 17d5f66..d1bd985 100644
      }
  
      private fun applyBrowsePage(key: BrowseCacheKey, result: BrowsePageResult, requestVersion: Int) {
-@@ -9452,6 +9123,7 @@ class MainActivity : AppCompatActivity() {
+@@ -9452,6 +9126,7 @@ class MainActivity : AppCompatActivity() {
          catalogRefreshPending = false
          synchronized(browsePageCache) { browsePageCache.clear() }
          synchronized(browseCountCache) { browseCountCache.clear() }
@@ -5265,7 +5267,7 @@ index 17d5f66..d1bd985 100644
          busy(false, "曲库加载完成")
          when {
              browseMode == "singer_list" -> loadSingerList(browseParam)
-@@ -9533,7 +9205,7 @@ class MainActivity : AppCompatActivity() {
+@@ -9533,7 +9208,7 @@ class MainActivity : AppCompatActivity() {
          val personalSongs = when (browseMode) {
              "ordered" -> orderQueue.orEmpty()
              "sang" -> sangHistory
@@ -5274,7 +5276,7 @@ index 17d5f66..d1bd985 100644
              "favorites" -> favoriteSongs
              else -> null
          }
-@@ -9554,7 +9226,7 @@ class MainActivity : AppCompatActivity() {
+@@ -9554,7 +9229,7 @@ class MainActivity : AppCompatActivity() {
          }
          if (list.dividerHeight != 0) list.dividerHeight = 0
          val mode = when (browseMode) {
@@ -5283,7 +5285,7 @@ index 17d5f66..d1bd985 100644
              else -> "catalog"
          }
          val pageOffset = browsePage * browsePageSize()
-@@ -9569,11 +9241,12 @@ class MainActivity : AppCompatActivity() {
+@@ -9569,11 +9244,12 @@ class MainActivity : AppCompatActivity() {
              { song -> songRowState(song) },
              SongListCallbacks(
                  onPrimary = { song -> handleSongPrimary(song) },
@@ -5298,7 +5300,7 @@ index 17d5f66..d1bd985 100644
                  },
                  onPauseResume = { song -> toggleDownloadPause(song) },
              ),
-@@ -9612,34 +9285,45 @@ class MainActivity : AppCompatActivity() {
+@@ -9612,34 +9288,45 @@ class MainActivity : AppCompatActivity() {
      }
  
      private fun songRowState(song: Song): SongRowState {
@@ -5364,7 +5366,7 @@ index 17d5f66..d1bd985 100644
      }
  
      private fun moveQueuedSongToNext(song: Song) {
-@@ -9664,33 +9348,24 @@ class MainActivity : AppCompatActivity() {
+@@ -9664,33 +9351,24 @@ class MainActivity : AppCompatActivity() {
      }
  
      private fun toggleDownloadPause(song: Song) {
@@ -5402,7 +5404,7 @@ index 17d5f66..d1bd985 100644
                      val removed = media.delete()
                      if (removed && media is SongStorage.FileMedia) {
                          cleanupSidecars(media.file)
-@@ -9698,17 +9373,13 @@ class MainActivity : AppCompatActivity() {
+@@ -9698,17 +9376,13 @@ class MainActivity : AppCompatActivity() {
                      }
                      removed
                  }
@@ -5424,7 +5426,7 @@ index 17d5f66..d1bd985 100644
                  }
              } else {
                  song.path = originalPath
-@@ -9717,9 +9388,6 @@ class MainActivity : AppCompatActivity() {
+@@ -9717,9 +9391,6 @@ class MainActivity : AppCompatActivity() {
          }
      }
  
@@ -5434,7 +5436,7 @@ index 17d5f66..d1bd985 100644
      private fun updatePageInfo() {
          textPageInfo!!.setText(String.format("第%d/%d页", browsePage + 1, max(1, browseTotalPages)))
      }
-@@ -9848,37 +9516,40 @@ class MainActivity : AppCompatActivity() {
+@@ -9848,37 +9519,40 @@ class MainActivity : AppCompatActivity() {
      }
  
      /**
@@ -5492,7 +5494,7 @@ index 17d5f66..d1bd985 100644
  
      private fun addReadySongToQueue(song: Song) {
          if (orderQueue!!.contains(song)) return
-@@ -9951,7 +9622,7 @@ class MainActivity : AppCompatActivity() {
+@@ -9951,7 +9625,7 @@ class MainActivity : AppCompatActivity() {
          store.autoFullscreenSeconds = autoFullscreenSeconds
          store.showUsbSongs = showUsbSongs
          store.autoDeleteSongs = autoDeleteSongs
@@ -5501,7 +5503,7 @@ index 17d5f66..d1bd985 100644
          reserveStorageGb = SongStorage.choice().reserveBytes.toDouble() / 1_073_741_824.0
          store.reserveStorageGb = reserveStorageGb
          store.floatingButtonEnabled = floatingButtonEnabled
-@@ -10003,7 +9674,14 @@ class MainActivity : AppCompatActivity() {
+@@ -10003,7 +9677,14 @@ class MainActivity : AppCompatActivity() {
      private fun loadStateFromStore() {
          loopOne = store.loopOne
          autoNext = store.autoNext
@@ -5517,7 +5519,7 @@ index 17d5f66..d1bd985 100644
          vocalChannelMode = store.vocalChannelMode
          musicVolume = store.musicVolume
          micVolume = store.micVolume
-@@ -10020,12 +9698,11 @@ class MainActivity : AppCompatActivity() {
+@@ -10020,12 +9701,11 @@ class MainActivity : AppCompatActivity() {
          showUsbSongs = store.showUsbSongs
          autoDeleteSongs = store.autoDeleteSongs
          reserveStorageGb = store.reserveStorageGb
@@ -5531,7 +5533,7 @@ index 17d5f66..d1bd985 100644
          orderedVolumeMode = store.orderedVolumeMode
          orderedVocalMode = store.orderedVocalMode
          voiceEngineEnabled = store.voiceEngineEnabled
-@@ -10559,8 +10236,8 @@ class MainActivity : AppCompatActivity() {
+@@ -10559,8 +10239,8 @@ class MainActivity : AppCompatActivity() {
          /** 分割线颜色  */
          private val DIVIDER = Color.argb(80, 241, 241, 241)
          private const val PREFS = "ktv"
