@@ -3,28 +3,31 @@
 # Local-only variant (new branch local-only, separate from h2-android6-fix):
 # - No igeba catalog / download / catalog update, no auto app-update check.
 # - Song sources only: Local (local storage + USB merged), SMB, OpenList.
-# - SMB fully via SMBJ (scan, playback proxy, delete); jcifs removed.
+# - SMB: scan via SMBJ, playback/delete via jcifs proxy (H2-verified combo).
 # - Singer avatars: local MaidongKTV/singer_avatars/ folder first,
 #   letter placeholder fallback, CDN download default OFF.
+# - Decoder: upstream 2.1.17 built-in selection (AUTO default, MediaCodec
+#   hard decode first, FFmpeg soft fallback).
 # - Playback errors logged to MaidongKTV/playback.log on device.
 #
 # Why this workflow fetches upstream at build time:
 # - This GitHub repository is still at upstream 2.0.1.
-# - Upstream 2.1.4 (commit 6609ca00a50602cd149a7006d244092f933c3de1)
+# - Upstream 2.1.17 (commit a54d989d04f3526aba9e9bf190f95543c539d2ed)
 #   adds bundled catalog assets (app/src/main/assets/igeba_catalog.db,
 #   ~21 MB, plus singer_portraits.db, ~10 MB) that cannot be pushed
 #   through the text-only Muse GitHub connector. The runner clones
 #   the public Gitee source directly, so the binary assets are present,
-#   then applies the patches below.
+#   then applies the patch below.
 #
-# Patch order (do NOT apply smb.patch here; local-only.patch already
-# includes the H2 + SMB + Media3 work on top of the H2 baseline):
-# 1. h2-android6-fix.patch (already in this branch, H2 / API 23 fixes)
-# 2. local-only.patch (cumulative local-only patch, 45 files)
-# 3. Delete only the igeba song catalog database from assets BEFORE building,
+# Patch (do NOT apply smb.patch or h2-android6-fix.patch here;
+# local-only.patch already includes the H2 / API 23 fixes, the
+# de-igeba removal, SMB, avatars and the local-only UI/search fixes
+# on top of upstream 2.1.17):
+# 1. local-only.patch (cumulative local-only patch, 52 files)
+# 2. Delete only the igeba song catalog database from assets BEFORE building,
 #    otherwise the APK stays large. The singer portrait database is KEPT
-#    from batch3 onward so the original CDN avatars work; the text patch
-#    cannot delete binary files, so this rm step is required for the size saving.
+#    so the original CDN avatars work; the text patch cannot delete binary
+#    files, so this rm step is required for the size saving.
 #
 # Output is a debug build (applicationIdSuffix ".qa", no release
 # keystore needed). The debug package can be installed alongside
@@ -41,21 +44,14 @@ jobs:
   build-debug:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out this branch (workflow + fix patch)
+      - name: Check out this branch (workflow + local-only patch)
         uses: actions/checkout@v4
 
-      - name: Clone upstream 2.1.4 source from Gitee
+      - name: Clone upstream 2.1.17 source from Gitee
         run: |
           git clone https://gitee.com/yangyachao-X/maidong-ktv.git upstream
-          git -C upstream checkout 6609ca00a50602cd149a7006d244092f933c3de1
+          git -C upstream checkout a54d989d04f3526aba9e9bf190f95543c539d2ed
           git -C upstream log --oneline -1
-
-      - name: Apply H2 Android 6.0 fix patch
-        run: |
-          cp h2-android6-fix.patch upstream/
-          git -C upstream apply --check h2-android6-fix.patch
-          git -C upstream apply h2-android6-fix.patch
-          git -C upstream status --short
 
       - name: Apply local-only patch
         run: |
